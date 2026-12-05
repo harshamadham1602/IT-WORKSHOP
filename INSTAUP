@@ -1,0 +1,1022 @@
+```html
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>INSTAUP — Sign In</title>
+
+  <!-- Google Fonts: Inter for UI, Space Grotesk for Brand Wordmark -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Space+Grotesk:wght@600;700&display=swap" rel="stylesheet" />
+
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'sans-serif'],
+            display: ['Space Grotesk', 'sans-serif'],
+          },
+        },
+      },
+    };
+  </script>
+
+  <style>
+    /* ==========================================================================
+       BASE & THEME TOKENS
+       ========================================================================== */
+    :root {
+      --bg-obsidian: #05060b;
+      --accent-cyan: #22d3ee;
+      --accent-indigo: #6366f1;
+      --accent-fuchsia: #e879f9;
+      --ease-spring: cubic-bezier(0.22, 1, 0.36, 1);
+      --ease-bounce: cubic-bezier(0.34, 1.56, 0.64, 1);
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      min-height: 100vh;
+      background-color: var(--bg-obsidian);
+      color: #f8fafc;
+      font-family: 'Inter', sans-serif;
+      overflow-x: hidden;
+    }
+
+    /* Subtle noise overlay for tactile depth */
+    .noise-overlay {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: 1;
+      opacity: 0.035;
+      background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noiseFilter'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.8' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noiseFilter)'/%3E%3C/svg%3E");
+    }
+
+    /* ==========================================================================
+       3D PERSPECTIVE & ANIMATED BORDER CARD
+       ========================================================================== */
+    .card-scene {
+      perspective: 1200px;
+      width: 100%;
+      max-width: 430px;
+    }
+
+    .card-tilt {
+      position: relative;
+      border-radius: 26px;
+      padding: 1.5px;
+      transform-style: preserve-3d;
+      will-change: transform;
+      overflow: hidden;
+      box-shadow:
+        0 25px 60px -15px rgba(0, 0, 0, 0.75),
+        0 0 40px -10px rgba(99, 102, 241, 0.18);
+    }
+
+    /* Rotating conic-gradient border sweep */
+    .card-tilt::before {
+      content: '';
+      position: absolute;
+      inset: -60%;
+      background: conic-gradient(
+        from 0deg,
+        transparent 0deg,
+        transparent 210deg,
+        rgba(34, 211, 238, 0.75) 265deg,
+        rgba(99, 102, 241, 0.9) 310deg,
+        rgba(232, 121, 249, 0.75) 345deg,
+        transparent 360deg
+      );
+      animation: borderSweep 7s linear infinite;
+      z-index: 0;
+    }
+
+    @keyframes borderSweep {
+      0% { transform: rotate(0deg); }
+      100% { transform: rotate(360deg); }
+    }
+
+    /* Inner Frosted Glass Surface */
+    .card-glass {
+      position: relative;
+      z-index: 1;
+      border-radius: 24.5px;
+      background: linear-gradient(
+        145deg,
+        rgba(17, 20, 34, 0.84) 0%,
+        rgba(10, 12, 22, 0.92) 100%
+      );
+      backdrop-filter: blur(28px) saturate(160%);
+      -webkit-backdrop-filter: blur(28px) saturate(160%);
+      border: 1px solid rgba(255, 255, 255, 0.06);
+      overflow: hidden;
+    }
+
+    /* Dynamic cursor specular glare inside card */
+    .card-glare {
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+      opacity: 0;
+      transition: opacity 0.4s ease;
+      background: radial-gradient(
+        420px circle at var(--glare-x, 50%) var(--glare-y, 50%),
+        rgba(255, 255, 255, 0.075),
+        transparent 65%
+      );
+      z-index: 2;
+    }
+
+    .card-tilt:hover .card-glare {
+      opacity: 1;
+    }
+
+    /* ==========================================================================
+       BRANDING: KINETIC SHIMMER WORDMARK
+       ========================================================================== */
+    .brand-shimmer {
+      background: linear-gradient(
+        110deg,
+        #ffffff 15%,
+        #a5f3fc 35%,
+        #818cf8 50%,
+        #f0abfc 65%,
+        #ffffff 85%
+      );
+      background-size: 240% auto;
+      -webkit-background-clip: text;
+      background-clip: text;
+      color: transparent;
+      animation: textShimmer 5.5s linear infinite;
+    }
+
+    @keyframes textShimmer {
+      0% { background-position: 0% center; }
+      100% { background-position: 240% center; }
+    }
+
+    /* ==========================================================================
+       FLOATING LABEL INPUTS & GLOW BEAMS
+       ========================================================================== */
+    .input-group {
+      position: relative;
+    }
+
+    .input-field {
+      width: 100%;
+      background: rgba(255, 255, 255, 0.03);
+      border: 1px solid rgba(255, 255, 255, 0.09);
+      border-radius: 14px;
+      padding: 22px 16px 10px 16px;
+      font-size: 0.95rem;
+      color: #f8fafc;
+      outline: none;
+      transition:
+        background-color 0.3s var(--ease-spring),
+        border-color 0.3s var(--ease-spring),
+        box-shadow 0.3s var(--ease-spring);
+    }
+
+    .input-field.has-toggle {
+      padding-right: 48px;
+    }
+
+    .input-field:hover {
+      background: rgba(255, 255, 255, 0.05);
+      border-color: rgba(255, 255, 255, 0.16);
+    }
+
+    .input-field:focus {
+      background: rgba(99, 102, 241, 0.06);
+      border-color: rgba(99, 102, 241, 0.55);
+      box-shadow: 0 0 0 4px rgba(99, 102, 241, 0.12);
+    }
+
+    .input-field.is-invalid {
+      border-color: rgba(244, 63, 94, 0.75);
+      background: rgba(244, 63, 94, 0.05);
+      box-shadow: 0 0 0 4px rgba(244, 63, 94, 0.12);
+    }
+
+    .input-label {
+      position: absolute;
+      left: 16px;
+      top: 50%;
+      transform: translateY(-50%);
+      font-size: 0.93rem;
+      color: rgba(148, 163, 184, 0.85);
+      pointer-events: none;
+      transform-origin: left center;
+      transition:
+        transform 0.28s var(--ease-spring),
+        color 0.28s var(--ease-spring),
+        top 0.28s var(--ease-spring);
+    }
+
+    .input-field:focus ~ .input-label,
+    .input-field:not(:placeholder-shown) ~ .input-label {
+      top: 13px;
+      transform: translateY(-50%) scale(0.76);
+      color: #a5b4fc;
+      font-weight: 500;
+      letter-spacing: 0.02em;
+    }
+
+    .input-field.is-invalid:focus ~ .input-label,
+    .input-field.is-invalid:not(:placeholder-shown) ~ .input-label {
+      color: #fda4af;
+    }
+
+    /* Animated Focus Glow Beam along bottom edge */
+    .focus-beam {
+      position: absolute;
+      bottom: 0;
+      left: 14px;
+      right: 14px;
+      height: 2px;
+      border-radius: 999px;
+      background: linear-gradient(90deg, #22d3ee, #6366f1, #e879f9);
+      transform: scaleX(0);
+      opacity: 0;
+      transition: transform 0.4s var(--ease-spring), opacity 0.3s ease;
+      pointer-events: none;
+    }
+
+    .input-field:focus ~ .focus-beam {
+      transform: scaleX(1);
+      opacity: 1;
+    }
+
+    /* ==========================================================================
+       CUSTOM ANIMATED CHECKBOX
+       ========================================================================== */
+    .custom-checkbox input {
+      position: absolute;
+      opacity: 0;
+      width: 0;
+      height: 0;
+    }
+
+    .checkbox-box {
+      width: 19px;
+      height: 19px;
+      border-radius: 6px;
+      border: 1.5px solid rgba(148, 163, 184, 0.4);
+      background: rgba(255, 255, 255, 0.03);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition: all 0.28s var(--ease-spring);
+    }
+
+    .custom-checkbox:hover .checkbox-box {
+      border-color: rgba(165, 180, 252, 0.7);
+    }
+
+    .custom-checkbox input:checked + .checkbox-box {
+      background: linear-gradient(135deg, #22d3ee, #6366f1);
+      border-color: transparent;
+      box-shadow: 0 0 12px rgba(99, 102, 241, 0.45);
+      transform: scale(1.04);
+    }
+
+    .checkbox-tick {
+      stroke-dasharray: 24;
+      stroke-dashoffset: 24;
+      transition: stroke-dashoffset 0.3s var(--ease-spring) 0.05s;
+    }
+
+    .custom-checkbox input:checked + .checkbox-box .checkbox-tick {
+      stroke-dashoffset: 0;
+    }
+
+    /* ==========================================================================
+       MAGNETIC GLOWING SIGN-IN BUTTON & RIPPLE
+       ========================================================================== */
+    .btn-primary {
+      position: relative;
+      overflow: hidden;
+      width: 100%;
+      height: 52px;
+      border-radius: 14px;
+      background: linear-gradient(135deg, #4f46e5 0%, #6366f1 48%, #06b6d4 100%);
+      background-size: 180% 180%;
+      color: #ffffff;
+      font-weight: 600;
+      font-size: 0.96rem;
+      letter-spacing: 0.015em;
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      box-shadow:
+        0 10px 28px -6px rgba(99, 102, 241, 0.55),
+        inset 0 1px 0 rgba(255, 255, 255, 0.25);
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      transition:
+        transform 0.35s var(--ease-spring),
+        box-shadow 0.35s var(--ease-spring),
+        background-position 0.5s ease,
+        width 0.45s var(--ease-spring),
+        border-radius 0.45s var(--ease-spring);
+      will-change: transform;
+    }
+
+    .btn-primary:hover:not(:disabled) {
+      background-position: 100% 50%;
+      box-shadow:
+        0 14px 36px -6px rgba(99, 102, 241, 0.72),
+        0 0 22px rgba(34, 211, 238, 0.35),
+        inset 0 1px 0 rgba(255, 255, 255, 0.35);
+    }
+
+    .btn-primary:active:not(:disabled) {
+      transform: scale(0.98);
+    }
+
+    /* Morphing Loading State */
+    .btn-primary.is-loading {
+      width: 52px;
+      border-radius: 9999px;
+      pointer-events: none;
+    }
+
+    .btn-ripple {
+      position: absolute;
+      border-radius: 50%;
+      background: rgba(255, 255, 255, 0.38);
+      transform: scale(0);
+      animation: rippleAnim 0.65s cubic-bezier(0.2, 0.8, 0.2, 1) forwards;
+      pointer-events: none;
+    }
+
+    @keyframes rippleAnim {
+      to {
+        transform: scale(3.6);
+        opacity: 0;
+      }
+    }
+
+    /* ==========================================================================
+       STAGGERED ENTRANCE & SPRING SHAKE ANIMATIONS
+       ========================================================================== */
+    .stagger-item {
+      opacity: 0;
+      transform: translateY(20px);
+      animation: springUp 0.75s var(--ease-spring) forwards;
+    }
+
+    .stagger-1 { animation-delay: 0.06s; }
+    .stagger-2 { animation-delay: 0.14s; }
+    .stagger-3 { animation-delay: 0.22s; }
+    .stagger-4 { animation-delay: 0.30s; }
+    .stagger-5 { animation-delay: 0.38s; }
+    .stagger-6 { animation-delay: 0.46s; }
+
+    @keyframes springUp {
+      0% {
+        opacity: 0;
+        transform: translateY(22px) scale(0.98);
+      }
+      100% {
+        opacity: 1;
+        transform: translateY(0) scale(1);
+      }
+    }
+
+    .shake-spring {
+      animation: shakeAnim 0.48s cubic-bezier(0.36, 0.07, 0.19, 0.97) both;
+    }
+
+    @keyframes shakeAnim {
+      10%, 90% { transform: translate3d(-2px, 0, 0); }
+      20%, 80% { transform: translate3d(5px, 0, 0); }
+      30%, 50%, 70% { transform: translate3d(-7px, 0, 0); }
+      40%, 60% { transform: translate3d(7px, 0, 0); }
+    }
+
+    /* ==========================================================================
+       VIEW TRANSITIONS & SUCCESS CHECKMARK
+       ========================================================================== */
+    .view-panel {
+      transition:
+        opacity 0.45s var(--ease-spring),
+        transform 0.45s var(--ease-spring);
+    }
+
+    .view-hidden {
+      opacity: 0;
+      transform: translateY(14px) scale(0.96);
+      pointer-events: none;
+      position: absolute;
+      inset: 0;
+      visibility: hidden;
+    }
+
+    .view-visible {
+      opacity: 1;
+      transform: translateY(0) scale(1);
+      pointer-events: auto;
+      position: relative;
+      visibility: visible;
+    }
+
+    .check-circle {
+      stroke-dasharray: 166;
+      stroke-dashoffset: 166;
+    }
+
+    .check-path {
+      stroke-dasharray: 48;
+      stroke-dashoffset: 48;
+    }
+
+    .animate-check .check-circle {
+      animation: drawStroke 0.65s var(--ease-spring) 0.1s forwards;
+    }
+
+    .animate-check .check-path {
+      animation: drawStroke 0.45s var(--ease-spring) 0.45s forwards;
+    }
+
+    @keyframes drawStroke {
+      to { stroke-dashoffset: 0; }
+    }
+
+    /* Password eye slash animation */
+    .eye-slash {
+      stroke-dasharray: 28;
+      stroke-dashoffset: 28;
+      transition: stroke-dashoffset 0.28s var(--ease-spring);
+    }
+
+    .eye-hidden .eye-slash {
+      stroke-dashoffset: 0;
+    }
+  </style>
+</head>
+<body class="relative flex items-center justify-center min-h-screen px-4 py-8 sm:px-6">
+
+  <!-- Interactive Fluid Aurora Canvas Background -->
+  <canvas id="aurora-canvas" class="fixed inset-0 w-full h-full z-0 pointer-events-none"></canvas>
+  <div class="noise-overlay"></div>
+
+  <!-- Main Centered Login Card Scene -->
+  <main class="relative z-10 w-full flex flex-col items-center justify-center">
+    <div class="card-scene stagger-item stagger-1">
+      <div id="tilt-card" class="card-tilt">
+        <div class="card-glass p-7 sm:p-9">
+          <!-- Cursor Specular Glare -->
+          <div id="card-glare" class="card-glare"></div>
+
+          <!-- Content Container -->
+          <div class="relative z-10">
+
+            <!-- ================================================================
+                 LOGIN VIEW
+                 ================================================================ -->
+            <section id="login-view" class="view-panel view-visible" aria-label="Sign in to INSTAUP">
+              <!-- Brand Header -->
+              <header class="flex flex-col items-center text-center mb-8 stagger-item stagger-2">
+                <!-- Minimalist Geometric SVG Logo -->
+                <div class="relative mb-3.5 group">
+                  <div class="absolute -inset-2 rounded-2xl bg-gradient-to-tr from-cyan-400/30 via-indigo-500/30 to-fuchsia-500/30 blur-lg opacity-75 group-hover:opacity-100 transition-opacity duration-500"></div>
+                  <div class="relative w-12 h-12 rounded-2xl bg-slate-900/90 border border-white/10 flex items-center justify-center shadow-inner">
+                    <svg class="w-7 h-7" viewBox="0 0 32 32" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+                      <defs>
+                        <linearGradient id="instaup-grad" x1="4" y1="28" x2="28" y2="4" gradientUnits="userSpaceOnUse">
+                          <stop stop-color="#22D3EE" />
+                          <stop offset="0.5" stop-color="#6366F1" />
+                          <stop offset="1" stop-color="#E879F9" />
+                        </linearGradient>
+                      </defs>
+                      <!-- Geometric ascending prism / arrow mark -->
+                      <path d="M16 4L27 15.5L22.5 15.5L16 8.8L9.5 15.5L5 15.5L16 4Z" fill="url(#instaup-grad)" />
+                      <path d="M16 12.5L24.5 21.5H19.5V27.5H12.5V21.5H7.5L16 12.5Z" fill="url(#instaup-grad)" fill-opacity="0.88" />
+                    </svg>
+                  </div>
+                </div>
+
+                <h1 class="font-display text-3xl sm:text-[2rem] font-bold tracking-[0.14em] brand-shimmer select-none">
+                  INSTAUP
+                </h1>
+                <p class="text-slate-400 text-sm mt-1.5 font-normal">
+                  Elevate your presence. Sign in to continue.
+                </p>
+              </header>
+
+              <!-- Login Form -->
+              <form id="login-form" novalidate class="space-y-5">
+                <!-- User ID Field -->
+                <div class="stagger-item stagger-3">
+                  <div id="userid-wrapper" class="input-group">
+                    <input
+                      type="text"
+                      id="userid"
+                      name="userid"
+                      placeholder=" "
+                      autocomplete="username"
+                      spellcheck="false"
+                      class="input-field"
+                      aria-describedby="userid-error"
+                    />
+                    <label for="userid" class="input-label">User ID</label>
+                    <span class="focus-beam"></span>
+                  </div>
+                  <p id="userid-error" class="text-rose-400 text-xs mt-1.5 ml-1 h-4 opacity-0 transition-opacity duration-200" role="alert"></p>
+                </div>
+
+                <!-- Password Field -->
+                <div class="stagger-item stagger-4">
+                  <div id="password-wrapper" class="input-group">
+                    <input
+                      type="password"
+                      id="password"
+                      name="password"
+                      placeholder=" "
+                      autocomplete="current-password"
+                      class="input-field has-toggle"
+                      aria-describedby="password-error"
+                    />
+                    <label for="password" class="input-label">Password</label>
+                    <span class="focus-beam"></span>
+
+                    <!-- Animated Show/Hide Password Toggle -->
+                    <button
+                      type="button"
+                      id="toggle-password"
+                      aria-label="Show password"
+                      aria-pressed="false"
+                      class="absolute right-2.5 top-1/2 -translate-y-1/2 p-2 rounded-xl text-slate-400 hover:text-indigo-300 hover:bg-white/5 transition-colors duration-200 focus:outline-none focus:ring-2 focus:ring-indigo-500/40"
+                    >
+                      <svg id="eye-icon" class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                        <path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7Z" />
+                        <circle cx="12" cy="12" r="3" />
+                        <line class="eye-slash" x1="3" y1="3" x2="21" y2="21" />
+                      </svg>
+                    </button>
+                  </div>
+                  <p id="password-error" class="text-rose-400 text-xs mt-1.5 ml-1 h-4 opacity-0 transition-opacity duration-200" role="alert"></p>
+                </div>
+
+                <!-- Remember Me & Forgot Password -->
+                <div class="flex items-center justify-between pt-0.5 pb-1 stagger-item stagger-5">
+                  <label class="custom-checkbox inline-flex items-center gap-2.5 cursor-pointer select-none group">
+                    <input type="checkbox" id="remember-me" />
+                    <span class="checkbox-box">
+                      <svg class="w-3 h-3 text-white" viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round">
+                        <path class="checkbox-tick" d="M2.5 7.5L5.5 10.5L11.5 3.5" />
+                      </svg>
+                    </span>
+                    <span class="text-sm text-slate-300 group-hover:text-white transition-colors">Remember me</span>
+                  </label>
+
+                  <button
+                    type="button"
+                    id="forgot-btn"
+                    class="text-sm font-medium text-indigo-400 hover:text-cyan-300 transition-colors duration-200 focus:outline-none focus:underline"
+                  >
+                    Forgot Password?
+                  </button>
+                </div>
+
+                <!-- Magnetic Sign In Button -->
+                <div class="pt-1 flex justify-center stagger-item stagger-6">
+                  <button type="submit" id="signin-btn" class="btn-primary">
+                    <span id="btn-text" class="inline-flex items-center gap-2 transition-opacity duration-200">
+                      <span>Sign In</span>
+                      <svg class="w-4 h-4 transition-transform duration-300 group-hover:translate-x-0.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                        <path d="M5 12h14" />
+                        <path d="m12 5 7 7-7 7" />
+                      </svg>
+                    </span>
+                    <!-- Morphing Loading Spinner -->
+                    <svg id="btn-spinner" class="hidden w-6 h-6 text-white animate-spin" viewBox="0 0 24 24" fill="none">
+                      <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="3"></circle>
+                      <path class="opacity-95" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
+                    </svg>
+                  </button>
+                </div>
+              </form>
+            </section>
+
+            <!-- ================================================================
+                 SUCCESS / WELCOME VIEW
+                 ================================================================ -->
+            <section id="success-view" class="view-panel view-hidden flex flex-col items-center text-center py-4" aria-label="Welcome to INSTAUP">
+              <!-- Animated Checkmark Badge -->
+              <div class="relative mb-6">
+                <div class="absolute -inset-3 rounded-full bg-gradient-to-tr from-cyan-400/25 via-indigo-500/25 to-emerald-400/25 blur-xl animate-pulse"></div>
+                <svg id="success-svg" class="relative w-20 h-20" viewBox="0 0 56 56" fill="none">
+                  <defs>
+                    <linearGradient id="check-grad" x1="4" y1="52" x2="52" y2="4" gradientUnits="userSpaceOnUse">
+                      <stop stop-color="#22D3EE" />
+                      <stop offset="0.5" stop-color="#6366F1" />
+                      <stop offset="1" stop-color="#34D399" />
+                    </linearGradient>
+                  </defs>
+                  <circle class="check-circle" cx="28" cy="28" r="25" stroke="url(#check-grad)" stroke-width="2.8" fill="rgba(16, 185, 129, 0.08)" />
+                  <path class="check-path" d="M18 28.5L24.5 35L38.5 21" stroke="#34D399" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round" />
+                </svg>
+              </div>
+
+              <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-medium bg-emerald-500/10 text-emerald-300 border border-emerald-500/20 mb-4">
+                <span class="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-ping"></span>
+                Authenticated • INSTAUP
+              </span>
+
+              <h2 class="font-display text-2xl sm:text-3xl font-bold text-white tracking-tight">
+                Welcome back
+              </h2>
+              <p class="mt-2 text-slate-300 text-sm">
+                Signed in as
+                <span id="welcome-userid" class="font-semibold text-transparent bg-clip-text bg-gradient-to-r from-cyan-300 to-indigo-300 break-all"></span>
+              </p>
+
+              <p class="mt-4 text-xs text-slate-400 max-w-xs leading-relaxed">
+                Your session is active and encrypted. You can replay the login experience anytime below.
+              </p>
+
+              <button
+                type="button"
+                id="logout-btn"
+                class="mt-8 w-full py-3.5 px-5 rounded-14px rounded-xl bg-white/5 hover:bg-white/10 active:scale-[0.98] border border-white/10 hover:border-white/20 text-sm font-medium text-slate-200 hover:text-white transition-all duration-300 flex items-center justify-center gap-2 cursor-pointer"
+              >
+                <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4" />
+                  <polyline points="16 17 21 12 16 7" />
+                  <line x1="21" y1="12" x2="9" y2="12" />
+                </svg>
+                <span>Log Out</span>
+              </button>
+            </section>
+
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Subtle Footer -->
+    <p class="mt-6 text-xs text-slate-500/80 tracking-wide stagger-item stagger-6 select-none">
+      &copy; <span id="year"></span> INSTAUP &bull; Secured Access
+    </p>
+  </main>
+
+  <!-- Non-blocking Glassmorphic Toast Notification -->
+  <div
+    id="toast"
+    role="status"
+    aria-live="polite"
+    class="fixed bottom-6 left-1/2 -translate-x-1/2 translate-y-6 opacity-0 pointer-events-none z-50 px-4 py-3 rounded-2xl bg-slate-900/90 backdrop-blur-xl border border-white/10 shadow-2xl flex items-center gap-2.5 text-sm text-slate-200 transition-all duration-300 max-w-[90vw]"
+  >
+    <span class="w-2 h-2 rounded-full bg-cyan-400 shrink-0"></span>
+    <span id="toast-message"></span>
+  </div>
+
+  <!-- ========================================================================
+       INTERACTIVE ANIMATIONS & APPLICATION LOGIC
+       ======================================================================== -->
+  <script>
+    (function () {
+      'use strict';
+
+      // Set current year in footer
+      document.getElementById('year').textContent = new Date().getFullYear();
+
+      /* ----------------------------------------------------------------------
+         1. INTERACTIVE FLUID AURORA CANVAS (60fps)
+         ---------------------------------------------------------------------- */
+      const canvas = document.getElementById('aurora-canvas');
+      const ctx = canvas.getContext('2d');
+      let width = 0;
+      let height = 0;
+
+      // Smoothly interpolated mouse coordinates
+      const pointer = {
+        x: window.innerWidth * 0.5,
+        y: window.innerHeight * 0.5,
+        targetX: window.innerWidth * 0.5,
+        targetY: window.innerHeight * 0.5,
+      };
+
+      // Luminous aurora orbs configuration
+      const orbs = [
+        { baseX: 0.22, baseY: 0.25, radius: 0.44, color: 'rgba(79, 70, 229, 0.34)', speedX: 0.00038, speedY: 0.00029, phase: 0.0, mouseFactor: 0.08 },
+        { baseX: 0.78, baseY: 0.28, radius: 0.40, color: 'rgba(34, 211, 238, 0.22)', speedX: 0.00031, speedY: 0.00042, phase: 2.1, mouseFactor: -0.06 },
+        { baseX: 0.55, baseY: 0.78, radius: 0.46, color: 'rgba(192, 38, 211, 0.22)', speedX: 0.00027, speedY: 0.00035, phase: 4.2, mouseFactor: 0.07 },
+        { baseX: 0.18, baseY: 0.75, radius: 0.36, color: 'rgba(56, 189, 248, 0.18)', speedX: 0.00045, speedY: 0.00026, phase: 1.4, mouseFactor: -0.05 },
+        { baseX: 0.84, baseY: 0.72, radius: 0.34, color: 'rgba(99, 102, 241, 0.26)', speedX: 0.00034, speedY: 0.00039, phase: 3.5, mouseFactor: 0.05 },
+      ];
+
+      function resizeCanvas() {
+        const dpr = Math.min(window.devicePixelRatio || 1, 2);
+        width = window.innerWidth;
+        height = window.innerHeight;
+        canvas.width = width * dpr;
+        canvas.height = height * dpr;
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      }
+
+      window.addEventListener('resize', resizeCanvas, { passive: true });
+      resizeCanvas();
+
+      window.addEventListener('mousemove', (e) => {
+        pointer.targetX = e.clientX;
+        pointer.targetY = e.clientY;
+      }, { passive: true });
+
+      function renderAurora(time) {
+        // Smooth lerp for mouse movement
+        pointer.x += (pointer.targetX - pointer.x) * 0.045;
+        pointer.y += (pointer.targetY - pointer.y) * 0.045;
+
+        // Clear with deep obsidian base
+        ctx.fillStyle = '#05060b';
+        ctx.fillRect(0, 0, width, height);
+
+        const maxDim = Math.max(width, height);
+        const offsetX = pointer.x - width * 0.5;
+        const offsetY = pointer.y - height * 0.5;
+
+        ctx.globalCompositeOperation = 'screen';
+
+        for (let i = 0; i < orbs.length; i++) {
+          const orb = orbs[i];
+          const driftX = Math.sin(time * orb.speedX + orb.phase) * width * 0.12;
+          const driftY = Math.cos(time * orb.speedY + orb.phase) * height * 0.12;
+
+          const cx = width * orb.baseX + driftX + offsetX * orb.mouseFactor;
+          const cy = height * orb.baseY + driftY + offsetY * orb.mouseFactor;
+          const r = maxDim * orb.radius;
+
+          const grad = ctx.createRadialGradient(cx, cy, 0, cx, cy, r);
+          grad.addColorStop(0, orb.color);
+          grad.addColorStop(1, 'rgba(5, 6, 11, 0)');
+
+          ctx.fillStyle = grad;
+          ctx.beginPath();
+          ctx.arc(cx, cy, r, 0, Math.PI * 2);
+          ctx.fill();
+        }
+
+        ctx.globalCompositeOperation = 'source-over';
+        requestAnimationFrame(renderAurora);
+      }
+
+      requestAnimationFrame(renderAurora);
+
+      /* ----------------------------------------------------------------------
+         2. SMOOTH 3D PERSPECTIVE TILT & SPECULAR GLARE
+         ---------------------------------------------------------------------- */
+      const tiltCard = document.getElementById('tilt-card');
+      const cardGlare = document.getElementById('card-glare');
+      const isTouchDevice = window.matchMedia('(pointer: coarse)').matches;
+
+      const tiltState = {
+        rx: 0,
+        ry: 0,
+        targetRx: 0,
+        targetRy: 0,
+      };
+
+      if (!isTouchDevice) {
+        tiltCard.addEventListener('mousemove', (e) => {
+          const rect = tiltCard.getBoundingClientRect();
+          const x = e.clientX - rect.left;
+          const y = e.clientY - rect.top;
+
+          const normX = (x / rect.width) - 0.5;
+          const normY = (y / rect.height) - 0.5;
+
+          // Subtle, refined 3D tilt angles
+          tiltState.targetRx = -normY * 9;
+          tiltState.targetRy = normX * 9;
+
+          cardGlare.style.setProperty('--glare-x', `${x}px`);
+          cardGlare.style.setProperty('--glare-y', `${y}px`);
+        });
+
+        tiltCard.addEventListener('mouseleave', () => {
+          tiltState.targetRx = 0;
+          tiltState.targetRy = 0;
+        });
+
+        function updateTilt() {
+          tiltState.rx += (tiltState.targetRx - tiltState.rx) * 0.085;
+          tiltState.ry += (tiltState.targetRy - tiltState.ry) * 0.085;
+
+          if (Math.abs(tiltState.rx) > 0.01 || Math.abs(tiltState.ry) > 0.01) {
+            tiltCard.style.transform = `rotateX(${tiltState.rx.toFixed(3)}deg) rotateY(${tiltState.ry.toFixed(3)}deg)`;
+          } else {
+            tiltCard.style.transform = 'rotateX(0deg) rotateY(0deg)';
+          }
+          requestAnimationFrame(updateTilt);
+        }
+
+        requestAnimationFrame(updateTilt);
+      }
+
+      /* ----------------------------------------------------------------------
+         3. MAGNETIC SIGN-IN BUTTON & CLICK RIPPLE
+         ---------------------------------------------------------------------- */
+      const signinBtn = document.getElementById('signin-btn');
+
+      if (!isTouchDevice) {
+        signinBtn.addEventListener('mousemove', (e) => {
+          if (signinBtn.classList.contains('is-loading')) return;
+          const rect = signinBtn.getBoundingClientRect();
+          const relX = e.clientX - rect.left - rect.width / 2;
+          const relY = e.clientY - rect.top - rect.height / 2;
+          signinBtn.style.transform = `translate(${relX * 0.12}px, ${relY * 0.18}px)`;
+        });
+
+        signinBtn.addEventListener('mouseleave', () => {
+          signinBtn.style.transform = 'translate(0px, 0px)';
+        });
+      }
+
+      signinBtn.addEventListener('click', (e) => {
+        const rect = signinBtn.getBoundingClientRect();
+        const ripple = document.createElement('span');
+        const size = Math.max(rect.width, rect.height);
+        ripple.className = 'btn-ripple';
+        ripple.style.width = ripple.style.height = `${size}px`;
+        ripple.style.left = `${e.clientX - rect.left - size / 2}px`;
+        ripple.style.top = `${e.clientY - rect.top - size / 2}px`;
+        signinBtn.appendChild(ripple);
+        ripple.addEventListener('animationend', () => ripple.remove());
+      });
+
+      /* ----------------------------------------------------------------------
+         4. PASSWORD VISIBILITY TOGGLE
+         ---------------------------------------------------------------------- */
+      const passwordInput = document.getElementById('password');
+      const togglePasswordBtn = document.getElementById('toggle-password');
+      const eyeIcon = document.getElementById('eye-icon');
+
+      togglePasswordBtn.addEventListener('click', () => {
+        const isPassword = passwordInput.type === 'password';
+        passwordInput.type = isPassword ? 'text' : 'password';
+        togglePasswordBtn.setAttribute('aria-pressed', String(isPassword));
+        togglePasswordBtn.setAttribute('aria-label', isPassword ? 'Hide password' : 'Show password');
+        eyeIcon.classList.toggle('eye-hidden', isPassword);
+      });
+
+      /* ----------------------------------------------------------------------
+         5. TOAST NOTIFICATION HELPER
+         ---------------------------------------------------------------------- */
+      const toastEl = document.getElementById('toast');
+      const toastMsg = document.getElementById('toast-message');
+      let toastTimer = null;
+
+      function showToast(message) {
+        toastMsg.textContent = message;
+        toastEl.classList.remove('opacity-0', 'translate-y-6', 'pointer-events-none');
+        toastEl.classList.add('opacity-100', 'translate-y-0');
+
+        clearTimeout(toastTimer);
+        toastTimer = setTimeout(() => {
+          toastEl.classList.add('opacity-0', 'translate-y-6', 'pointer-events-none');
+          toastEl.classList.remove('opacity-100', 'translate-y-0');
+        }, 3200);
+      }
+
+      document.getElementById('forgot-btn').addEventListener('click', () => {
+        showToast('Password recovery link sent if your User ID is registered.');
+      });
+
+      /* ----------------------------------------------------------------------
+         6. FORM VALIDATION, LOADING MORPH & SUCCESS TRANSITION
+         ---------------------------------------------------------------------- */
+      const loginForm = document.getElementById('login-form');
+      const useridInput = document.getElementById('userid');
+      const useridWrapper = document.getElementById('userid-wrapper');
+      const passwordWrapper = document.getElementById('password-wrapper');
+      const useridError = document.getElementById('userid-error');
+      const passwordError = document.getElementById('password-error');
+
+      const btnText = document.getElementById('btn-text');
+      const btnSpinner = document.getElementById('btn-spinner');
+
+      const loginView = document.getElementById('login-view');
+      const successView = document.getElementById('success-view');
+      const successSvg = document.getElementById('success-svg');
+      const welcomeUserid = document.getElementById('welcome-userid');
+      const logoutBtn = document.getElementById('logout-btn');
+
+      function setFieldError(input, wrapper, errorEl, message) {
+        input.classList.add('is-invalid');
+        errorEl.textContent = message;
+        errorEl.classList.remove('opacity-0');
+        errorEl.classList.add('opacity-100');
+
+        // Retrigger spring shake animation
+        wrapper.classList.remove('shake-spring');
+        void wrapper.offsetWidth;
+        wrapper.classList.add('shake-spring');
+      }
+
+      function clearFieldError(input, errorEl) {
+        input.classList.remove('is-invalid');
+        errorEl.classList.remove('opacity-100');
+        errorEl.classList.add('opacity-0');
+      }
+
+      useridInput.addEventListener('input', () => clearFieldError(useridInput, useridError));
+      passwordInput.addEventListener('input', () => clearFieldError(passwordInput, passwordError));
+
+      loginForm.addEventListener('submit', (e) => {
+        e.preventDefault();
+
+        const userVal = useridInput.value.trim();
+        const passVal = passwordInput.value.trim();
+        let isValid = true;
+
+        if (!userVal) {
+          setFieldError(useridInput, useridWrapper, useridError, 'Please enter your User ID.');
+          isValid = false;
+        } else {
+          clearFieldError(useridInput, useridError);
+        }
+
+        if (!passVal) {
+          setFieldError(passwordInput, passwordWrapper, passwordError, 'Please enter your password.');
+          isValid = false;
+        } else {
+          clearFieldError(passwordInput, passwordError);
+        }
+
+        if (!isValid) {
+          if (!userVal) useridInput.focus();
+          else passwordInput.focus();
+          return;
+        }
+
+        // Trigger morphing loading spinner
+        signinBtn.style.transform = 'translate(0px, 0px)';
+        signinBtn.classList.add('is-loading');
+        signinBtn.disabled = true;
+        btnText.classList.add('hidden');
+        btnSpinner.classList.remove('hidden');
+
+        // Simulate smooth authentication request
+        setTimeout(() => {
+          welcomeUserid.textContent = userVal;
+
+          // Transition from Login View to Success View
+          loginView.classList.remove('view-visible');
+          loginView.classList.add('view-hidden');
+
+          successView.classList.remove('view-hidden');
+          successView.classList.add('view-visible');
+
+          // Trigger SVG checkmark draw animation
+          successSvg.classList.remove('animate-check');
+          void successSvg.offsetWidth;
+          successSvg.classList.add('animate-check');
+
+          // Reset button state silently behind the scenes
+          signinBtn.classList.remove('is-loading');
+          signinBtn.disabled = false;
+          btnSpinner.classList.add('hidden');
+          btnText.classList.remove('hidden');
+        }, 1150);
+      });
+
+      // Log Out & Replay Experience
+      logoutBtn.addEventListener('click', () => {
+        successView.classList.remove('view-visible');
+        successView.classList.add('view-hidden');
+        successSvg.classList.remove('animate-check');
+
+        loginForm.reset();
+        passwordInput.type = 'password';
+        eyeIcon.classList.remove('eye-hidden');
+        clearFieldError(useridInput, useridError);
+        clearFieldError(passwordInput, passwordError);
+
+        setTimeout(() => {
+          loginView.classList.remove('view-hidden');
+          loginView.classList.add('view-visible');
+          useridInput.focus();
+        }, 120);
+      });
+    })();
+  </script>
+</body>
+</html>
+```
