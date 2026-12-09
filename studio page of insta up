@@ -1,0 +1,1178 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Instagram Reel Upload & Editor</title>
+  <style>
+    :root {
+      --bg: #000000;
+      --surface: #121212;
+      --surface-2: #1e1e1e;
+      --surface-3: #2a2a2a;
+      --border: #2f2f2f;
+      --text: #f5f5f5;
+      --muted: #a8a8a8;
+      --blue: #0095f6;
+      --blue-hover: #1877f2;
+      --pink: #e1306c;
+      --grad: linear-gradient(45deg, #f09433, #e6683c, #dc2743, #cc2366, #bc1888);
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
+
+    body {
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+    }
+
+    /* Top Bar */
+    header {
+      height: 58px;
+      border-bottom: 1px solid var(--border);
+      background: var(--surface);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0 20px;
+      position: sticky;
+      top: 0;
+      z-index: 20;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-weight: 700;
+      font-size: 18px;
+    }
+
+    .brand-icon {
+      width: 28px;
+      height: 28px;
+      border-radius: 8px;
+      background: var(--grad);
+      display: grid;
+      place-items: center;
+      font-size: 14px;
+    }
+
+    .steps {
+      display: flex;
+      gap: 8px;
+      align-items: center;
+    }
+
+    .step-pill {
+      padding: 6px 14px;
+      border-radius: 20px;
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--muted);
+      background: var(--surface-2);
+    }
+
+    .step-pill.active {
+      background: var(--grad);
+      color: #fff;
+    }
+
+    .nav-actions { display: flex; gap: 10px; }
+
+    button {
+      border: none;
+      border-radius: 8px;
+      padding: 8px 16px;
+      font-size: 14px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: 0.15s ease;
+    }
+
+    .btn-primary { background: var(--blue); color: #fff; }
+    .btn-primary:hover { background: var(--blue-hover); }
+    .btn-primary:disabled { opacity: 0.4; cursor: not-allowed; }
+    .btn-secondary { background: var(--surface-3); color: var(--text); }
+    .btn-secondary:hover { background: #383838; }
+    .btn-grad { background: var(--grad); color: #fff; }
+    .btn-danger { background: #dc2626; color: #fff; }
+
+    /* Main Layout */
+    main {
+      flex: 1;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 24px;
+    }
+
+    .hidden { display: none !important; }
+
+    /* STEP 1: UPLOAD */
+    .upload-card {
+      width: 100%;
+      max-width: 520px;
+      background: var(--surface);
+      border: 2px dashed var(--border);
+      border-radius: 18px;
+      padding: 52px 32px;
+      text-align: center;
+      transition: 0.2s;
+    }
+
+    .upload-card.dragover {
+      border-color: var(--blue);
+      background: #0d1b26;
+    }
+
+    .upload-icon {
+      width: 72px;
+      height: 72px;
+      margin: 0 auto 18px;
+      border-radius: 50%;
+      background: var(--surface-2);
+      display: grid;
+      place-items: center;
+      font-size: 32px;
+    }
+
+    .upload-card h2 { font-size: 22px; margin-bottom: 8px; }
+    .upload-card p { color: var(--muted); font-size: 14px; margin-bottom: 24px; }
+
+    .upload-buttons {
+      display: flex;
+      gap: 12px;
+      justify-content: center;
+      flex-wrap: wrap;
+    }
+
+    /* STEP 2 & 3: STUDIO WORKSPACE */
+    .workspace {
+      width: 100%;
+      max-width: 1040px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 18px;
+      display: grid;
+      grid-template-columns: 380px 1fr;
+      overflow: hidden;
+      min-height: 620px;
+    }
+
+    @media (max-width: 840px) {
+      .workspace { grid-template-columns: 1fr; }
+    }
+
+    /* Left Preview Column */
+    .preview-pane {
+      background: #080808;
+      border-right: 1px solid var(--border);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+      gap: 14px;
+    }
+
+    .reel-frame {
+      width: 290px;
+      aspect-ratio: 9 / 16;
+      background: #111;
+      border-radius: 16px;
+      overflow: hidden;
+      position: relative;
+      box-shadow: 0 12px 40px rgba(0, 0, 0, 0.7);
+      border: 1px solid #262626;
+      user-select: none;
+    }
+
+    .reel-frame video,
+    .reel-frame canvas {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+    }
+
+    .overlay-layer {
+      position: absolute;
+      inset: 0;
+      overflow: hidden;
+    }
+
+    .draggable-item {
+      position: absolute;
+      left: 50%;
+      top: 45%;
+      transform: translate(-50%, -50%);
+      cursor: grab;
+      padding: 4px 10px;
+      border-radius: 8px;
+      font-weight: 700;
+      text-align: center;
+      max-width: 88%;
+      word-wrap: break-word;
+      text-shadow: 0 2px 6px rgba(0,0,0,0.65);
+    }
+
+    .draggable-item:active { cursor: grabbing; }
+    .draggable-item.selected { outline: 2px dashed #fff; }
+
+    .reel-ui-overlay {
+      position: absolute;
+      bottom: 12px;
+      left: 12px;
+      right: 12px;
+      pointer-events: none;
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-end;
+      font-size: 12px;
+      text-shadow: 0 1px 4px rgba(0,0,0,0.8);
+    }
+
+    .reel-audio-badge {
+      background: rgba(0,0,0,0.55);
+      padding: 4px 9px;
+      border-radius: 14px;
+      max-width: 200px;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .playback-bar {
+      width: 290px;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .playback-bar button {
+      padding: 6px 10px;
+      font-size: 13px;
+    }
+
+    .time-readout {
+      font-size: 12px;
+      color: var(--muted);
+      margin-left: auto;
+      font-variant-numeric: tabular-nums;
+    }
+
+    /* Right Controls Column */
+    .controls-pane {
+      display: flex;
+      flex-direction: column;
+    }
+
+    .tabs {
+      display: flex;
+      border-bottom: 1px solid var(--border);
+      background: var(--surface-2);
+    }
+
+    .tab-btn {
+      flex: 1;
+      border-radius: 0;
+      background: transparent;
+      color: var(--muted);
+      padding: 14px 8px;
+      font-size: 13px;
+      border-bottom: 2px solid transparent;
+    }
+
+    .tab-btn.active {
+      color: #fff;
+      border-bottom-color: var(--blue);
+      background: var(--surface);
+    }
+
+    .tab-content {
+      padding: 22px;
+      flex: 1;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 18px;
+    }
+
+    .field-group { display: flex; flex-direction: column; gap: 8px; }
+    .field-group label {
+      font-size: 13px;
+      font-weight: 600;
+      color: #ddd;
+      display: flex;
+      justify-content: space-between;
+    }
+
+    input[type="range"] {
+      width: 100%;
+      accent-color: var(--blue);
+      cursor: pointer;
+    }
+
+    input[type="text"], textarea, select {
+      width: 100%;
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      color: var(--text);
+      border-radius: 8px;
+      padding: 10px 12px;
+      font-size: 14px;
+      outline: none;
+    }
+
+    input[type="text"]:focus, textarea:focus, select:focus {
+      border-color: var(--blue);
+    }
+
+    /* Filters Grid */
+    .filter-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(92px, 1fr));
+      gap: 10px;
+    }
+
+    .filter-chip {
+      background: var(--surface-2);
+      border: 2px solid transparent;
+      border-radius: 10px;
+      padding: 10px 6px;
+      text-align: center;
+      cursor: pointer;
+      font-size: 12px;
+      font-weight: 600;
+    }
+
+    .filter-chip .swatch {
+      height: 44px;
+      border-radius: 6px;
+      margin-bottom: 6px;
+      background: linear-gradient(135deg, #ff7e5f, #feb47b, #86a8e7);
+    }
+
+    .filter-chip.active { border-color: var(--blue); }
+
+    /* Stickers & Colors */
+    .row { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
+
+    .color-dot {
+      width: 28px;
+      height: 28px;
+      border-radius: 50%;
+      border: 2px solid #fff;
+      cursor: pointer;
+    }
+
+    .sticker-grid {
+      display: grid;
+      grid-template-columns: repeat(6, 1fr);
+      gap: 8px;
+    }
+
+    .sticker-btn {
+      background: var(--surface-2);
+      font-size: 22px;
+      padding: 10px;
+      border-radius: 10px;
+    }
+
+    .sticker-btn:hover { background: var(--surface-3); transform: scale(1.06); }
+
+    /* Audio Tracks */
+    .audio-list { display: flex; flex-direction: column; gap: 8px; }
+
+    .audio-item {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 10px 14px;
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      cursor: pointer;
+    }
+
+    .audio-item.active { border-color: var(--blue); background: #0f2130; }
+    .audio-meta { font-size: 12px; color: var(--muted); }
+
+    /* Share Details */
+    .hashtags { display: flex; flex-wrap: wrap; gap: 6px; }
+    .tag-chip {
+      background: var(--surface-2);
+      color: #7cc4fa;
+      font-size: 12px;
+      padding: 5px 10px;
+      border-radius: 16px;
+    }
+
+    .toggle-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 10px 0;
+      border-bottom: 1px solid var(--border);
+      font-size: 14px;
+    }
+
+    .hint { font-size: 12px; color: var(--muted); }
+
+    /* Publish Modal */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(0,0,0,0.8);
+      display: grid;
+      place-items: center;
+      z-index: 50;
+      padding: 20px;
+    }
+
+    .modal {
+      width: 100%;
+      max-width: 420px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 28px;
+      text-align: center;
+    }
+
+    .progress-track {
+      width: 100%;
+      height: 8px;
+      background: var(--surface-3);
+      border-radius: 8px;
+      overflow: hidden;
+      margin: 18px 0;
+    }
+
+    .progress-fill {
+      height: 100%;
+      width: 0%;
+      background: var(--grad);
+      transition: width 0.2s;
+    }
+  </style>
+</head>
+<body>
+
+  <!-- Top Navigation -->
+  <header>
+    <div class="brand">
+      <div class="brand-icon">▶</div>
+      <span>Reel Studio</span>
+    </div>
+
+    <div class="steps">
+      <div class="step-pill active" id="pill-1">1. Upload</div>
+      <div class="step-pill" id="pill-2">2. Edit</div>
+      <div class="step-pill" id="pill-3">3. Share</div>
+    </div>
+
+    <div class="nav-actions">
+      <button class="btn-secondary hidden" id="btnBack">Back</button>
+      <button class="btn-primary hidden" id="btnNext">Next</button>
+      <button class="btn-grad hidden" id="btnPublish">Share Reel</button>
+    </div>
+  </header>
+
+  <main>
+    <!-- STEP 1: UPLOAD -->
+    <section class="upload-card" id="uploadStep">
+      <div class="upload-icon">🎬</div>
+      <h2>Create a new Reel</h2>
+      <p>Drag and drop a vertical MP4/WebM video here, or test the editor immediately with a live demo reel.</p>
+      <input type="file" id="fileInput" accept="video/*" hidden />
+      <div class="upload-buttons">
+        <button class="btn-primary" id="btnSelectFile">Select Video from Device</button>
+        <button class="btn-secondary" id="btnUseDemo">Try Live Demo Reel</button>
+      </div>
+    </section>
+
+    <!-- STEP 2 & 3: STUDIO WORKSPACE -->
+    <section class="workspace hidden" id="studioWorkspace">
+      <!-- Left: 9:16 Live Preview -->
+      <div class="preview-pane">
+        <div class="reel-frame" id="reelFrame">
+          <video id="videoPreview" playsinline loop class="hidden"></video>
+          <canvas id="demoCanvas" width="360" height="640" class="hidden"></canvas>
+          <div class="overlay-layer" id="overlayLayer"></div>
+
+          <div class="reel-ui-overlay">
+            <div class="reel-audio-badge" id="audioBadge">🎵 Original Audio</div>
+            <div id="speedBadge">1x</div>
+          </div>
+        </div>
+
+        <div class="playback-bar">
+          <button class="btn-secondary" id="btnPlayPause">⏸ Pause</button>
+          <button class="btn-secondary" id="btnMute">🔊</button>
+          <span class="time-readout" id="timeReadout">0.0s / 15.0s</span>
+        </div>
+        <p class="hint">Tip: Drag text or stickers directly on the video. Click one to delete.</p>
+      </div>
+
+      <!-- Right: Editing Tabs (Step 2) -->
+      <div class="controls-pane" id="editPanel">
+        <div class="tabs">
+          <button class="tab-btn active" data-tab="tab-trim">✂️ Trim</button>
+          <button class="tab-btn" data-tab="tab-filters">🎨 Filters</button>
+          <button class="tab-btn" data-tab="tab-text">Aa Text</button>
+          <button class="tab-btn" data-tab="tab-stickers">✨ Stickers</button>
+          <button class="tab-btn" data-tab="tab-audio">🎵 Audio</button>
+        </div>
+
+        <!-- Tab 1: Trim & Speed -->
+        <div class="tab-content" id="tab-trim">
+          <div class="field-group">
+            <label>Trim Start <span id="trimStartVal">0.0s</span></label>
+            <input type="range" id="trimStart" min="0" max="14" step="0.1" value="0" />
+          </div>
+          <div class="field-group">
+            <label>Trim End <span id="trimEndVal">15.0s</span></label>
+            <input type="range" id="trimEnd" min="1" max="15" step="0.1" value="15" />
+          </div>
+          <div class="field-group">
+            <label>Playback Speed</label>
+            <div class="row" id="speedButtons">
+              <button class="btn-secondary" data-speed="0.5">0.5x</button>
+              <button class="btn-primary" data-speed="1">1x</button>
+              <button class="btn-secondary" data-speed="1.5">1.5x</button>
+              <button class="btn-secondary" data-speed="2">2x</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Tab 2: Filters & Color -->
+        <div class="tab-content hidden" id="tab-filters">
+          <div class="field-group">
+            <label>Filter Presets</label>
+            <div class="filter-grid" id="filterGrid"></div>
+          </div>
+          <div class="field-group">
+            <label>Brightness <span id="brightVal">100%</span></label>
+            <input type="range" id="brightness" min="50" max="150" value="100" />
+          </div>
+          <div class="field-group">
+            <label>Contrast <span id="contrastVal">100%</span></label>
+            <input type="range" id="contrast" min="50" max="150" value="100" />
+          </div>
+          <div class="field-group">
+            <label>Saturation <span id="satVal">100%</span></label>
+            <input type="range" id="saturation" min="0" max="200" value="100" />
+          </div>
+          <button class="btn-secondary" id="btnResetFilters">Reset Adjustments</button>
+        </div>
+
+        <!-- Tab 3: Text Overlays -->
+        <div class="tab-content hidden" id="tab-text">
+          <div class="field-group">
+            <label>Text Content</label>
+            <input type="text" id="textInput" placeholder="Write something catchy..." maxlength="60" />
+          </div>
+          <div class="field-group">
+            <label>Font Size <span id="fontSizeVal">24px</span></label>
+            <input type="range" id="fontSize" min="14" max="44" value="24" />
+          </div>
+          <div class="field-group">
+            <label>Text Color</label>
+            <div class="row" id="colorPicker">
+              <div class="color-dot" style="background:#ffffff" data-color="#ffffff"></div>
+              <div class="color-dot" style="background:#000000" data-color="#000000"></div>
+              <div class="color-dot" style="background:#ff3b5c" data-color="#ff3b5c"></div>
+              <div class="color-dot" style="background:#ffd60a" data-color="#ffd60a"></div>
+              <div class="color-dot" style="background:#34c759" data-color="#34c759"></div>
+              <div class="color-dot" style="background:#0095f6" data-color="#0095f6"></div>
+            </div>
+          </div>
+          <label class="row" style="font-size:13px; cursor:pointer;">
+            <input type="checkbox" id="textBgToggle" checked /> Add background pill
+          </label>
+          <div class="row">
+            <button class="btn-primary" id="btnAddText">+ Add Text to Reel</button>
+            <button class="btn-danger hidden" id="btnDeleteSelected">Delete Selected</button>
+          </div>
+        </div>
+
+        <!-- Tab 4: Stickers -->
+        <div class="tab-content hidden" id="tab-stickers">
+          <div class="field-group">
+            <label>Tap a sticker to add it to your Reel</label>
+            <div class="sticker-grid" id="stickerGrid"></div>
+          </div>
+          <button class="btn-danger hidden" id="btnDeleteSticker">Delete Selected Item</button>
+        </div>
+
+        <!-- Tab 5: Audio -->
+        <div class="tab-content hidden" id="tab-audio">
+          <div class="field-group">
+            <label>Original Video Volume <span id="volVal">100%</span></label>
+            <input type="range" id="origVolume" min="0" max="100" value="100" />
+          </div>
+          <div class="field-group">
+            <label>Add Built-in Background Music</label>
+            <div class="audio-list" id="audioList"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Right: Share Details (Step 3) -->
+      <div class="controls-pane hidden" id="sharePanel">
+        <div class="tab-content">
+          <div class="field-group">
+            <label>Caption <span id="charCount">0 / 2200</span></label>
+            <textarea id="captionInput" rows="4" maxlength="2200" placeholder="Write a caption..."></textarea>
+            <div class="hashtags" id="hashtagBar">
+              <button class="tag-chip">#reels</button>
+              <button class="tag-chip">#trending</button>
+              <button class="tag-chip">#viral</button>
+              <button class="tag-chip">#explorepage</button>
+              <button class="tag-chip">#creator</button>
+            </div>
+          </div>
+
+          <div class="field-group">
+            <label>Add Location</label>
+            <input type="text" id="locationInput" placeholder="e.g., Hyderabad, India" />
+          </div>
+
+          <div class="field-group">
+            <label>Audience</label>
+            <select id="audienceSelect">
+              <option value="Everyone">Everyone (Public)</option>
+              <option value="Followers">Followers Only</option>
+              <option value="Close Friends">Close Friends</option>
+            </select>
+          </div>
+
+          <div>
+            <div class="toggle-row">
+              <span>Also share to Feed</span>
+              <input type="checkbox" id="shareFeed" checked />
+            </div>
+            <div class="toggle-row">
+              <span>Hide like & view counts</span>
+              <input type="checkbox" id="hideLikes" />
+            </div>
+            <div class="toggle-row">
+              <span>Allow Remixing</span>
+              <input type="checkbox" id="allowRemix" checked />
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- Simulated Publish Modal -->
+  <div class="modal-backdrop hidden" id="publishModal">
+    <div class="modal">
+      <h2 id="modalTitle">Uploading Reel...</h2>
+      <p class="hint" id="modalSubtitle" style="margin-top:6px;">Processing filters, trim & overlays</p>
+      <div class="progress-track">
+        <div class="progress-fill" id="progressFill"></div>
+      </div>
+      <div id="publishSummary" class="hidden" style="text-align:left; font-size:13px; color:#ccc; margin-bottom:18px;"></div>
+      <button class="btn-primary hidden" id="btnNewReel">Create Another Reel</button>
+    </div>
+  </div>
+
+  <script>
+    // State
+    const state = {
+      step: 1,
+      mode: null, // 'video' or 'demo'
+      playing: true,
+      muted: false,
+      duration: 15,
+      currentTime: 0,
+      trimStart: 0,
+      trimEnd: 15,
+      speed: 1,
+      presetFilter: 'none',
+      brightness: 100,
+      contrast: 100,
+      saturation: 100,
+      textColor: '#ffffff',
+      selectedOverlay: null,
+      selectedTrack: 'Original Audio',
+      audioInterval: null,
+      audioCtx: null
+    };
+
+    // DOM refs
+    const uploadStep = document.getElementById('uploadStep');
+    const studioWorkspace = document.getElementById('studioWorkspace');
+    const editPanel = document.getElementById('editPanel');
+    const sharePanel = document.getElementById('sharePanel');
+    const videoEl = document.getElementById('videoPreview');
+    const demoCanvas = document.getElementById('demoCanvas');
+    const ctx = demoCanvas.getContext('2d');
+    const overlayLayer = document.getElementById('overlayLayer');
+    const fileInput = document.getElementById('fileInput');
+
+    const btnBack = document.getElementById('btnBack');
+    const btnNext = document.getElementById('btnNext');
+    const btnPublish = document.getElementById('btnPublish');
+
+    // Step Navigation
+    function goToStep(step) {
+      state.step = step;
+      [1, 2, 3].forEach(n => {
+        document.getElementById(`pill-${n}`).classList.toggle('active', n === step);
+      });
+
+      uploadStep.classList.toggle('hidden', step !== 1);
+      studioWorkspace.classList.toggle('hidden', step === 1);
+      editPanel.classList.toggle('hidden', step !== 2);
+      sharePanel.classList.toggle('hidden', step !== 3);
+
+      btnBack.classList.toggle('hidden', step === 1);
+      btnNext.classList.toggle('hidden', step !== 2);
+      btnPublish.classList.toggle('hidden', step !== 3);
+    }
+
+    btnBack.onclick = () => {
+      if (state.step === 3) goToStep(2);
+      else if (state.step === 2) {
+        stopAudioSynth();
+        videoEl.pause();
+        goToStep(1);
+      }
+    };
+    btnNext.onclick = () => goToStep(3);
+
+    // File Upload & Drag-Drop
+    document.getElementById('btnSelectFile').onclick = () => fileInput.click();
+    fileInput.onchange = (e) => {
+      if (e.target.files[0]) loadVideoFile(e.target.files[0]);
+    };
+
+    uploadStep.addEventListener('dragover', (e) => {
+      e.preventDefault();
+      uploadStep.classList.add('dragover');
+    });
+    uploadStep.addEventListener('dragleave', () => uploadStep.classList.remove('dragover'));
+    uploadStep.addEventListener('drop', (e) => {
+      e.preventDefault();
+      uploadStep.classList.remove('dragover');
+      const file = e.dataTransfer.files[0];
+      if (file && file.type.startsWith('video/')) loadVideoFile(file);
+    });
+
+    function loadVideoFile(file) {
+      state.mode = 'video';
+      const url = URL.createObjectURL(file);
+      videoEl.src = url;
+      videoEl.classList.remove('hidden');
+      demoCanvas.classList.add('hidden');
+      videoEl.onloadedmetadata = () => {
+        state.duration = videoEl.duration || 15;
+        initTrimBounds(state.duration);
+        videoEl.play();
+        state.playing = true;
+        goToStep(2);
+      };
+    }
+
+    // Live Animated Demo Reel (Canvas)
+    document.getElementById('btnUseDemo').onclick = () => {
+      state.mode = 'demo';
+      state.duration = 15;
+      state.currentTime = 0;
+      state.playing = true;
+      videoEl.pause();
+      videoEl.classList.add('hidden');
+      demoCanvas.classList.remove('hidden');
+      initTrimBounds(15);
+      goToStep(2);
+    };
+
+    let lastFrame = performance.now();
+    function renderLoop(now) {
+      const dt = (now - lastFrame) / 1000;
+      lastFrame = now;
+
+      if (state.mode === 'demo' && state.step > 1) {
+        if (state.playing) {
+          state.currentTime += dt * state.speed;
+          if (state.currentTime >= state.trimEnd || state.currentTime < state.trimStart) {
+            state.currentTime = state.trimStart;
+          }
+        }
+        drawDemoFrame(state.currentTime);
+        updateTimeUI(state.currentTime, state.duration);
+      } else if (state.mode === 'video' && state.step > 1) {
+        if (videoEl.currentTime >= state.trimEnd || videoEl.currentTime < state.trimStart) {
+          videoEl.currentTime = state.trimStart;
+        }
+        updateTimeUI(videoEl.currentTime, state.duration);
+      }
+      requestAnimationFrame(renderLoop);
+    }
+    requestAnimationFrame(renderLoop);
+
+    function drawDemoFrame(t) {
+      const w = demoCanvas.width, h = demoCanvas.height;
+      const hue = (t * 28) % 360;
+      const grad = ctx.createLinearGradient(0, 0, w, h);
+      grad.addColorStop(0, `hsl(${hue}, 75%, 35%)`);
+      grad.addColorStop(0.5, `hsl(${(hue + 50) % 360}, 70%, 28%)`);
+      grad.addColorStop(1, `hsl(${(hue + 110) % 360}, 80%, 18%)`);
+      ctx.fillStyle = grad;
+      ctx.fillRect(0, 0, w, h);
+
+      // Animated floating shapes
+      for (let i = 0; i < 6; i++) {
+        const x = w / 2 + Math.sin(t * 1.4 + i * 1.1) * 110;
+        const y = h / 2 + Math.cos(t * 1.1 + i * 1.4) * 200;
+        ctx.beginPath();
+        ctx.arc(x, y, 24 + i * 6, 0, Math.PI * 2);
+        ctx.fillStyle = `rgba(255,255,255,${0.08 + i * 0.02})`;
+        ctx.fill();
+      }
+
+      ctx.fillStyle = 'rgba(255,255,255,0.85)';
+      ctx.font = 'bold 26px sans-serif';
+      ctx.textAlign = 'center';
+      ctx.fillText('DEMO REEL', w / 2, h / 2 - 10);
+      ctx.font = '15px sans-serif';
+      ctx.fillStyle = 'rgba(255,255,255,0.7)';
+      ctx.fillText(`Live Preview • ${t.toFixed(1)}s`, w / 2, h / 2 + 20);
+    }
+
+    function updateTimeUI(cur, dur) {
+      document.getElementById('timeReadout').textContent = `${cur.toFixed(1)}s / ${dur.toFixed(1)}s`;
+    }
+
+    // Play / Pause & Mute
+    const btnPlayPause = document.getElementById('btnPlayPause');
+    btnPlayPause.onclick = () => {
+      state.playing = !state.playing;
+      btnPlayPause.textContent = state.playing ? '⏸ Pause' : '▶ Play';
+      if (state.mode === 'video') state.playing ? videoEl.play() : videoEl.pause();
+    };
+
+    const btnMute = document.getElementById('btnMute');
+    btnMute.onclick = () => {
+      state.muted = !state.muted;
+      videoEl.muted = state.muted;
+      btnMute.textContent = state.muted ? '🔇' : '🔊';
+      if (state.muted) stopAudioSynth();
+    };
+
+    // Tabs Switching
+    document.querySelectorAll('.tab-btn').forEach(btn => {
+      btn.onclick = () => {
+        document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+        document.querySelectorAll('#editPanel .tab-content').forEach(c => c.classList.add('hidden'));
+        btn.classList.add('active');
+        document.getElementById(btn.dataset.tab).classList.remove('hidden');
+      };
+    });
+
+    // Trim & Speed Controls
+    const trimStartEl = document.getElementById('trimStart');
+    const trimEndEl = document.getElementById('trimEnd');
+
+    function initTrimBounds(dur) {
+      trimStartEl.max = Math.max(1, dur - 0.5).toFixed(1);
+      trimEndEl.max = dur.toFixed(1);
+      trimStartEl.value = 0;
+      trimEndEl.value = dur.toFixed(1);
+      state.trimStart = 0;
+      state.trimEnd = dur;
+      document.getElementById('trimStartVal').textContent = '0.0s';
+      document.getElementById('trimEndVal').textContent = `${dur.toFixed(1)}s`;
+    }
+
+    trimStartEl.oninput = () => {
+      let val = parseFloat(trimStartEl.value);
+      if (val >= state.trimEnd - 0.5) val = state.trimEnd - 0.5;
+      state.trimStart = val;
+      trimStartEl.value = val;
+      document.getElementById('trimStartVal').textContent = `${val.toFixed(1)}s`;
+      if (state.mode === 'video') videoEl.currentTime = val;
+      else state.currentTime = val;
+    };
+
+    trimEndEl.oninput = () => {
+      let val = parseFloat(trimEndEl.value);
+      if (val <= state.trimStart + 0.5) val = state.trimStart + 0.5;
+      state.trimEnd = val;
+      trimEndEl.value = val;
+      document.getElementById('trimEndVal').textContent = `${val.toFixed(1)}s`;
+    };
+
+    document.querySelectorAll('#speedButtons button').forEach(btn => {
+      btn.onclick = () => {
+        document.querySelectorAll('#speedButtons button').forEach(b => b.className = 'btn-secondary');
+        btn.className = 'btn-primary';
+        state.speed = parseFloat(btn.dataset.speed);
+        videoEl.playbackRate = state.speed;
+        document.getElementById('speedBadge').textContent = `${state.speed}x`;
+      };
+    });
+
+    // Filters & Color Adjustments
+    const presets = [
+      { name: 'Original', css: '' },
+      { name: 'Clarendon', css: 'contrast(120%) saturate(125%)' },
+      { name: 'Juno', css: 'sepia(15%) contrast(115%) saturate(135%)' },
+      { name: 'Lark', css: 'brightness(108%) saturate(110%) hue-rotate(-8deg)' },
+      { name: 'Warm', css: 'sepia(30%) saturate(120%)' },
+      { name: 'Vintage', css: 'sepia(55%) contrast(90%) brightness(95%)' },
+      { name: 'B&W', css: 'grayscale(100%) contrast(120%)' }
+    ];
+
+    const filterGrid = document.getElementById('filterGrid');
+    presets.forEach((p, idx) => {
+      const card = document.createElement('div');
+      card.className = `filter-chip ${idx === 0 ? 'active' : ''}`;
+      card.innerHTML = `<div class="swatch" style="filter:${p.css}"></div>${p.name}`;
+      card.onclick = () => {
+        document.querySelectorAll('.filter-chip').forEach(c => c.classList.remove('active'));
+        card.classList.add('active');
+        state.presetFilter = p.css;
+        applyFilters();
+      };
+      filterGrid.appendChild(card);
+    });
+
+    function applyFilters() {
+      const css = `${state.presetFilter} brightness(${state.brightness}%) contrast(${state.contrast}%) saturate(${state.saturation}%)`;
+      videoEl.style.filter = css;
+      demoCanvas.style.filter = css;
+    }
+
+    ['brightness', 'contrast', 'saturation'].forEach(id => {
+      const input = document.getElementById(id);
+      input.oninput = () => {
+        state[id] = input.value;
+        const labelMap = { brightness: 'brightVal', contrast: 'contrastVal', saturation: 'satVal' };
+        document.getElementById(labelMap[id]).textContent = `${input.value}%`;
+        applyFilters();
+      };
+    });
+
+    document.getElementById('btnResetFilters').onclick = () => {
+      state.presetFilter = '';
+      state.brightness = 100; state.contrast = 100; state.saturation = 100;
+      document.getElementById('brightness').value = 100;
+      document.getElementById('contrast').value = 100;
+      document.getElementById('saturation').value = 100;
+      document.getElementById('brightVal').textContent = '100%';
+      document.getElementById('contrastVal').textContent = '100%';
+      document.getElementById('satVal').textContent = '100%';
+      document.querySelectorAll('.filter-chip').forEach((c, i) => c.classList.toggle('active', i === 0));
+      applyFilters();
+    };
+
+    // Text & Sticker Overlays (Draggable)
+    document.getElementById('fontSize').oninput = (e) => {
+      document.getElementById('fontSizeVal').textContent = `${e.target.value}px`;
+    };
+
+    document.querySelectorAll('.color-dot').forEach(dot => {
+      dot.onclick = () => { state.textColor = dot.dataset.color; };
+    });
+
+    document.getElementById('btnAddText').onclick = () => {
+      const txt = document.getElementById('textInput').value.trim();
+      if (!txt) return;
+      const el = document.createElement('div');
+      el.className = 'draggable-item';
+      el.textContent = txt;
+      el.style.color = state.textColor;
+      el.style.fontSize = `${document.getElementById('fontSize').value}px`;
+      if (document.getElementById('textBgToggle').checked) {
+        el.style.background = 'rgba(0,0,0,0.65)';
+      }
+      makeDraggable(el);
+      overlayLayer.appendChild(el);
+      selectOverlay(el);
+      document.getElementById('textInput').value = '';
+    };
+
+    const stickers = ['🔥','❤️','✨','😂','🎵','🎉','📍','⚡','💯','😎','🙌','🚀'];
+    const stickerGrid = document.getElementById('stickerGrid');
+    stickers.forEach(emoji => {
+      const b = document.createElement('button');
+      b.className = 'sticker-btn';
+      b.textContent = emoji;
+      b.onclick = () => {
+        const el = document.createElement('div');
+        el.className = 'draggable-item';
+        el.textContent = emoji;
+        el.style.fontSize = '42px';
+        makeDraggable(el);
+        overlayLayer.appendChild(el);
+        selectOverlay(el);
+      };
+      stickerGrid.appendChild(b);
+    });
+
+    function selectOverlay(el) {
+      document.querySelectorAll('.draggable-item').forEach(i => i.classList.remove('selected'));
+      state.selectedOverlay = el;
+      const hasSel = Boolean(el);
+      if (el) el.classList.add('selected');
+      document.getElementById('btnDeleteSelected').classList.toggle('hidden', !hasSel);
+      document.getElementById('btnDeleteSticker').classList.toggle('hidden', !hasSel);
+    }
+
+    function deleteSelectedOverlay() {
+      if (state.selectedOverlay) {
+        state.selectedOverlay.remove();
+        selectOverlay(null);
+      }
+    }
+    document.getElementById('btnDeleteSelected').onclick = deleteSelectedOverlay;
+    document.getElementById('btnDeleteSticker').onclick = deleteSelectedOverlay;
+
+    overlayLayer.addEventListener('pointerdown', (e) => {
+      if (e.target === overlayLayer) selectOverlay(null);
+    });
+
+    function makeDraggable(el) {
+      let dragging = false;
+      el.addEventListener('pointerdown', (e) => {
+        e.stopPropagation();
+        selectOverlay(el);
+        dragging = true;
+        el.setPointerCapture(e.pointerId);
+      });
+      el.addEventListener('pointermove', (e) => {
+        if (!dragging) return;
+        const rect = overlayLayer.getBoundingClientRect();
+        const x = Math.max(10, Math.min(rect.width - 10, e.clientX - rect.left));
+        const y = Math.max(10, Math.min(rect.height - 10, e.clientY - rect.top));
+        el.style.left = `${(x / rect.width) * 100}%`;
+        el.style.top = `${(y / rect.height) * 100}%`;
+      });
+      el.addEventListener('pointerup', () => { dragging = false; });
+    }
+
+    // Audio & Built-in Synth Tracks
+    document.getElementById('origVolume').oninput = (e) => {
+      document.getElementById('volVal').textContent = `${e.target.value}%`;
+      videoEl.volume = e.target.value / 100;
+    };
+
+    const tracks = [
+      { name: 'Original Audio', meta: 'No background music', notes: null },
+      { name: 'Lo-Fi Chill Beat', meta: 'Relaxed • 90 BPM', notes: [261.6, 329.6, 392.0, 329.6] },
+      { name: 'Upbeat Pop Groove', meta: 'Trending • 120 BPM', notes: [440, 523.3, 587.3, 659.3] },
+      { name: 'Night Synthwave', meta: 'Cinematic • 105 BPM', notes: [220, 261.6, 329.6, 440] }
+    ];
+
+    const audioList = document.getElementById('audioList');
+    tracks.forEach((tr, idx) => {
+      const item = document.createElement('div');
+      item.className = `audio-item ${idx === 0 ? 'active' : ''}`;
+      item.innerHTML = `<div><strong>${tr.name}</strong><div class="audio-meta">${tr.meta}</div></div><span>${idx === 0 ? '✓' : '▶'}</span>`;
+      item.onclick = () => {
+        document.querySelectorAll('.audio-item').forEach(i => i.classList.remove('active'));
+        item.classList.add('active');
+        state.selectedTrack = tr.name;
+        document.getElementById('audioBadge').textContent = `🎵 ${tr.name}`;
+        stopAudioSynth();
+        if (tr.notes && !state.muted) startAudioSynth(tr.notes);
+      };
+      audioList.appendChild(item);
+    });
+
+    function startAudioSynth(notes) {
+      if (!state.audioCtx) state.audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+      let step = 0;
+      state.audioInterval = setInterval(() => {
+        if (!state.playing || state.muted) return;
+        const osc = state.audioCtx.createOscillator();
+        const gain = state.audioCtx.createGain();
+        osc.type = 'sine';
+        osc.frequency.value = notes[step % notes.length];
+        gain.gain.setValueAtTime(0.06, state.audioCtx.currentTime);
+        gain.gain.exponentialRampToValueAtTime(0.001, state.audioCtx.currentTime + 0.35);
+        osc.connect(gain);
+        gain.connect(state.audioCtx.destination);
+        osc.start();
+        osc.stop(state.audioCtx.currentTime + 0.35);
+        step++;
+      }, 420);
+    }
+
+    function stopAudioSynth() {
+      if (state.audioInterval) {
+        clearInterval(state.audioInterval);
+        state.audioInterval = null;
+      }
+    }
+
+    // Share Panel Helpers
+    const captionInput = document.getElementById('captionInput');
+    captionInput.oninput = () => {
+      document.getElementById('charCount').textContent = `${captionInput.value.length} / 2200`;
+    };
+
+    document.querySelectorAll('.tag-chip').forEach(chip => {
+      chip.onclick = () => {
+        captionInput.value = (captionInput.value + ' ' + chip.textContent).trim() + ' ';
+        captionInput.dispatchEvent(new Event('input'));
+      };
+    });
+
+    // Simulated Publish Flow
+    btnPublish.onclick = () => {
+      stopAudioSynth();
+      const modal = document.getElementById('publishModal');
+      const fill = document.getElementById('progressFill');
+      const title = document.getElementById('modalTitle');
+      const sub = document.getElementById('modalSubtitle');
+      const summary = document.getElementById('publishSummary');
+      const btnNew = document.getElementById('btnNewReel');
+
+      modal.classList.remove('hidden');
+      summary.classList.add('hidden');
+      btnNew.classList.add('hidden');
+      title.textContent = 'Uploading Reel...';
+      sub.textContent = 'Rendering trim, filters & overlays';
+      fill.style.width = '0%';
+
+      let pct = 0;
+      const timer = setInterval(() => {
+        pct += 14;
+        fill.style.width = `${Math.min(100, pct)}%`;
+        if (pct >= 100) {
+          clearInterval(timer);
+          title.textContent = 'Reel Shared!';
+          sub.textContent = 'Your Reel is now live.';
+          summary.innerHTML = `
+            <div><strong>Clip Length:</strong> ${(state.trimEnd - state.trimStart).toFixed(1)}s (${state.speed}x)</div>
+            <div><strong>Audio:</strong> ${state.selectedTrack}</div>
+            <div><strong>Audience:</strong> ${document.getElementById('audienceSelect').value}</div>
+            <div><strong>Location:</strong> ${document.getElementById('locationInput').value || 'None'}</div>
+            <div><strong>Caption:</strong> ${captionInput.value || '(No caption)'}</div>
+          `;
+          summary.classList.remove('hidden');
+          btnNew.classList.remove('hidden');
+        }
+      }, 220);
+    };
+
+    document.getElementById('btnNewReel').onclick = () => {
+      document.getElementById('publishModal').classList.add('hidden');
+      overlayLayer.innerHTML = '';
+      captionInput.value = '';
+      captionInput.dispatchEvent(new Event('input'));
+      goToStep(1);
+    };
+  </script>
+</body>
+</html>
